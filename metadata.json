@@ -1,0 +1,6 @@
+{
+  "name": "Huyền Ấn Tarot",
+  "description": "Website xem Tarot Rider-Waite-Smith 78 lá với hiệu ứng lật bài 3D, luận giải AI cá nhân hóa, đăng nhập Google và tạo thẻ Oracle dọc 9:16 tải xuống.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

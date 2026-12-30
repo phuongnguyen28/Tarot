@@ -1,0 +1,148 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile and default Tarot seeker details owned by a Google-authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google or custom input.",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified email address (strictly owner-only PII).",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional avatar URL from Google account.",
+          "maxLength": 500
+        },
+        "defaultBirthDate": {
+          "type": "string",
+          "description": "Saved birth date in YYYY-MM-DD format.",
+          "maxLength": 20
+        },
+        "defaultJob": {
+          "type": "string",
+          "description": "Saved occupation for quicker readings.",
+          "maxLength": 160
+        },
+        "defaultMaritalStatus": {
+          "type": "string",
+          "description": "Saved marital status label.",
+          "maxLength": 80
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last profile update."
+        }
+      },
+      "required": ["uid", "displayName", "email", "updatedAt"]
+    },
+    "TarotReading": {
+      "title": "TarotReading",
+      "description": "Saved 3-card Rider-Waite-Smith Tarot reading record owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the reading owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "spreadId": {
+          "type": "string",
+          "description": "Identifier of the selected 3-card spread layout.",
+          "maxLength": 64
+        },
+        "spreadName": {
+          "type": "string",
+          "description": "Vietnamese name of the spread layout.",
+          "maxLength": 120
+        },
+        "question": {
+          "type": "string",
+          "description": "The seeker question posed for this reading.",
+          "maxLength": 600
+        },
+        "seekerName": {
+          "type": "string",
+          "description": "Name of the seeker for this reading.",
+          "maxLength": 120
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "Seeker birth date (YYYY-MM-DD).",
+          "maxLength": 20
+        },
+        "zodiac": {
+          "type": "string",
+          "description": "Computed zodiac sign in Vietnamese.",
+          "maxLength": 60
+        },
+        "lifePath": {
+          "type": "number",
+          "description": "Computed numerology life path number (1-9, 11, 22, 33)."
+        },
+        "job": {
+          "type": "string",
+          "description": "Seeker occupation or field of work.",
+          "maxLength": 160
+        },
+        "maritalStatus": {
+          "type": "string",
+          "description": "Seeker marital or relationship status.",
+          "maxLength": 80
+        },
+        "cards": {
+          "type": "array",
+          "description": "Exactly 3 drawn Tarot cards in draw order with orientation."
+        },
+        "reading": {
+          "type": "object",
+          "description": "Structured AI-generated Vietnamese reading and Oracle card text."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the reading was saved."
+        }
+      },
+      "required": [
+        "ownerId",
+        "spreadId",
+        "spreadName",
+        "question",
+        "seekerName",
+        "birthDate",
+        "zodiac",
+        "lifePath",
+        "job",
+        "maritalStatus",
+        "cards",
+        "reading",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private profile and default seeker details per authenticated Google user."
+    },
+    "/readings/{readingId}": {
+      "schema": { "$ref": "#/entities/TarotReading" },
+      "description": "Saved 3-card Tarot readings strictly scoped to ownerId."
+    }
+  }
+}

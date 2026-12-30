@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --color-obsidian: #0B0A0E;
+  --color-velvet: #100E14;
+  --color-surface: #17141D;
+  --color-surface-raised: #1F1B26;
+  --color-ivory: #F5F0E6;
+  --color-parchment: #D8CFBE;
+  --color-muted-warm: #AEA596;
+  --color-gold: #D4AF6A;
+  --color-gold-bright: #E7CB8E;
+  --color-gold-dim: #9C7D46;
+  --color-terracotta: #B65D4C;
+}
+
+@layer base {
+  html {
+    background-color: #0B0A0E;
+    color: #F5F0E6;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: hidden;
+    letter-spacing: 0.01em;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: "Cormorant Garamond", Georgia, serif;
+    text-wrap: balance;
+  }
+
+  /* Subtle dark scrollbars */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0B0A0E;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(212, 175, 106, 0.25);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 175, 106, 0.45);
+  }
+}
+
+/* 3D Tarot Card Flip Mechanics */
+.tarot-scene {
+  perspective: 1400px;
+}
+
+.tarot-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.tarot-card-inner.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.tarot-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tarot-face-front {
+  transform: rotateY(180deg);
+}
+
+@keyframes gentleFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: gentleFadeUp 480ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tarot-card-inner {
+    transition: transform 1ms linear;
+  }
+  .animate-fade-up {
+    animation: none;
+  }
+}
+

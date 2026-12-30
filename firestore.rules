@@ -1,0 +1,210 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Hardened reusable primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isOptionalBoundedString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // Validation blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid',
+          'displayName',
+          'email',
+          'photoURL',
+          'defaultBirthDate',
+          'defaultJob',
+          'defaultMaritalStatus',
+          'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.displayName is string
+        && data.displayName.size() <= 120
+        && data.email is string
+        && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && isOptionalBoundedString(data, 'photoURL', 500)
+        && isOptionalBoundedString(data, 'defaultBirthDate', 20)
+        && isOptionalBoundedString(data, 'defaultJob', 160)
+        && isOptionalBoundedString(data, 'defaultMaritalStatus', 80)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: DrawnCard item check
+    function isValidDrawnCardItem(item) {
+      return item is map
+        && item.keys().hasAll(['cardId', 'orientation', 'positionIndex'])
+        && item.keys().hasOnly(['cardId', 'orientation', 'positionIndex', 'positionLabel'])
+        && item.cardId is string
+        && item.cardId.size() > 0
+        && item.cardId.size() <= 64
+        && item.orientation in ['upright', 'reversed']
+        && item.positionIndex is int
+        && item.positionIndex >= 0
+        && item.positionIndex <= 2
+        && isOptionalBoundedString(item, 'positionLabel', 80);
+    }
+
+    // Validation blueprint: Reading nested map
+    function isValidReadingMap(r) {
+      return r is map
+        && r.keys().hasAll([
+          'opening',
+          'cardReadings',
+          'synthesis',
+          'directAnswer',
+          'advice',
+          'oracleTitle',
+          'oracleMessage',
+          'oracleMantra',
+          'artPrompt'
+        ])
+        && r.keys().hasOnly([
+          'opening',
+          'cardReadings',
+          'synthesis',
+          'directAnswer',
+          'advice',
+          'oracleTitle',
+          'oracleMessage',
+          'oracleMantra',
+          'artPrompt'
+        ])
+        && r.opening is string && r.opening.size() <= 1500
+        && r.cardReadings is list && r.cardReadings.size() == 3 && r.cardReadings[0] is map
+        && r.synthesis is string && r.synthesis.size() <= 3000
+        && r.directAnswer is string && r.directAnswer.size() <= 1500
+        && r.advice is list && r.advice.size() >= 1 && r.advice.size() <= 6 && r.advice[0] is string
+        && r.oracleTitle is string && r.oracleTitle.size() <= 160
+        && r.oracleMessage is string && r.oracleMessage.size() <= 800
+        && r.oracleMantra is string && r.oracleMantra.size() <= 300
+        && r.artPrompt is string && r.artPrompt.size() <= 1200;
+    }
+
+    // Validation blueprint: TarotReading
+    function isValidTarotReading(data) {
+      return data.keys().hasAll([
+          'ownerId',
+          'spreadId',
+          'spreadName',
+          'question',
+          'seekerName',
+          'birthDate',
+          'zodiac',
+          'lifePath',
+          'job',
+          'maritalStatus',
+          'cards',
+          'reading',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'spreadId',
+          'spreadName',
+          'question',
+          'seekerName',
+          'birthDate',
+          'zodiac',
+          'lifePath',
+          'job',
+          'maritalStatus',
+          'cards',
+          'reading',
+          'createdAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == request.auth.uid
+        && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.spreadId is string && data.spreadId.size() > 0 && data.spreadId.size() <= 64
+        && data.spreadName is string && data.spreadName.size() > 0 && data.spreadName.size() <= 120
+        && data.question is string && data.question.size() > 0 && data.question.size() <= 600
+        && data.seekerName is string && data.seekerName.size() > 0 && data.seekerName.size() <= 120
+        && data.birthDate is string && data.birthDate.size() <= 20
+        && data.zodiac is string && data.zodiac.size() <= 60
+        && data.lifePath is int && data.lifePath >= 0 && data.lifePath <= 33
+        && data.job is string && data.job.size() <= 160
+        && data.maritalStatus is string && data.maritalStatus.size() <= 80
+        && data.cards is list && data.cards.size() == 3
+        && isValidDrawnCardItem(data.cards[0])
+        && isValidDrawnCardItem(data.cards[1])
+        && isValidDrawnCardItem(data.cards[2])
+        && isValidReadingMap(data.reading)
+        && data.createdAt is timestamp;
+    }
+
+    // Private User Profiles (strict owner-only PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'photoURL',
+          'defaultBirthDate',
+          'defaultJob',
+          'defaultMaritalStatus',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Private Tarot Readings (strictly owner-scoped)
+    match /readings/{readingId} {
+      allow get: if isValidId(readingId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+      allow create: if isValidId(readingId)
+        && isSignedIn()
+        && isValidTarotReading(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(readingId)
+        && isSignedIn()
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
